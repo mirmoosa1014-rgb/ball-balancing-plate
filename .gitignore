@@ -1,0 +1,13 @@
+.DS_Store
+build/
+.build/
+*.elf
+*.hex
+*.eep
+*.bin
+*.o
+*.a
+*.d
+*.map
+*.lto.*
+compile_commands.json
