@@ -2,7 +2,8 @@
 #include <Arduino.h>
 
 constexpr unsigned long BAUD=115200, PERIOD_US=20000, LOSS_US=150000,
-                        SETTLE_US=1500, REPORT_MS=100, TOUR_MS=10000;
+                        SETTLE_US=1500, REPORT_MS=100, TELEMETRY_MS=50,
+                        FORMAT_US=3000, TOUR_MS=10000;
 constexpr float DT=PERIOD_US*1e-6f;
 constexpr byte XP=A0, XM=A1, YP=A2, YM=A3, SERVO_PIN[]={9,10,11};
 constexpr int RAW_X_MIN=0, RAW_X_MAX=1023, RAW_Y_MIN=0, RAW_Y_MAX=1023;

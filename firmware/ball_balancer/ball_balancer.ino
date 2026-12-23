@@ -8,7 +8,7 @@ Mode mode=HOME;
 Panel panel;
 Plate plate;
 Controller cx,cy;
-float gains[]={KP,KI,KD}, sx=0,sy=0,pitch=0,roll=0;
+float gains[]={KP,KI,KD}, sx=0,sy=0,goalX=0,goalY=0,pitch=0,roll=0;
 unsigned long nextTick,epoch,reportAt;
 byte missed=0;
 
@@ -41,6 +41,8 @@ void control() {
     px=SWEEP_DEG*cos(phase);
     py=SWEEP_DEG*sin(phase);
   } else if (mode==PID || mode==CIRCLE) {
+    goalX=mode==PID ? sx : CIRCLE_MM*cos(phase);
+    goalY=mode==PID ? sy : CIRCLE_MM*sin(phase);
     // Hold briefly through dropouts. A longer gap invalidates D history too.
     if (panel.lost || micros()-panel.last>LOSS_US) resetControl();
     else if (!panel.ball) {
@@ -51,8 +53,8 @@ void control() {
       panel.lost=false;
       float dt=DT*(1+missed);
       missed=0;
-      px=cx.update(mode==PID?sx:CIRCLE_MM*cos(phase),panel.x,dt,gains);
-      py=-cy.update(mode==PID?sy:CIRCLE_MM*sin(phase),panel.y,dt,gains);
+      px=cx.update(goalX,panel.x,dt,gains);
+      py=-cy.update(goalY,panel.y,dt,gains);
     }
   }
   pitch+=constrain(px-pitch,-STEP_DEG,STEP_DEG);
@@ -108,6 +110,23 @@ bool command(char *line) {
   return true;
 }
 
+void printPair(const __FlashStringHelper *label,float a,float b) {
+  reply.print(label); reply.print(a); reply.print(','); reply.print(b);
+}
+
+void telemetry() {
+  if (mode!=PID && mode!=CIRCLE) return;
+  if (!reply.empty() || millis()-reportAt<TELEMETRY_MS) return;
+  // Start formatting only when it can finish before the next control tick.
+  if (long(nextTick-micros())<long(FORMAT_US)) return;
+  reportAt=millis();
+  reply.print(F("t=")); reply.print(reportAt);
+  printPair(F(" mm="),panel.x,panel.y);
+  printPair(F(" set="),goalX,goalY);
+  printPair(F(" tilt="),pitch,roll);
+  reply.print(F(" ball=")); reply.println(panel.ball?1:0);
+}
+
 void serviceSerial() {
   static char line[48];
   static byte len=0;
@@ -130,6 +149,7 @@ void serviceSerial() {
     reply.print(','); reply.print(panel.y); reply.print(F(" ball="));
     reply.println(panel.ball?1:0);
   }
+  telemetry();
 }
 
 void setup() {
