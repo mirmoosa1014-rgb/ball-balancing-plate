@@ -83,8 +83,8 @@ in config.h and re-upload. ADC endpoints initially span 0–1023 and need calibr
 | HOME | Slew to trimmed neutral |
 | SWEEP | 2° tilt circle in 10 s, no ball |
 | TOUCH | Level and report raw X,Y, filtered mm and contact at 10 Hz. With no contact raw is −1,−1 and mm holds the last value |
-| PID | Balance at SET, initially 0,0 mm |
-| CIRCLE | Track a 25 mm radius about center every 10 s |
+| PID | Balance at SET, initially 0,0 mm. Streams telemetry about every 50 ms |
+| CIRCLE | Track a 25 mm radius about center every 10 s. Streams the same telemetry |
 | P 0.055 / I 0.002 / D 0.026 | Send separately. Both axes share gains (0–10) and have independent state. Units use degrees, mm and seconds |
 | TRIM 1 -0.5 | Servo 1–3, absolute offset ±10° |
 | SET 5 -3 | Target within ±76 mm X and ±45.5 mm Y. Allow margin for the ball |
@@ -94,3 +94,47 @@ Modes and tuning changes reset controller history. Derivative acts on measured
 position with low-pass filtering. Integration stops when driving deeper into
 saturation and its contribution is limited to ±1°. Starting gains are untested
 on hardware. Record results in the wiring guide.
+
+In PID and CIRCLE the sketch also prints a telemetry line when the reply buffer
+is empty, at most every 50 ms, and only when formatting can finish before the
+next 20 ms control tick:
+
+```
+t=<ms> mm=<x>,<y> set=<sx>,<sy> tilt=<pitch>,<roll> ball=<0|1>
+```
+
+TOUCH still reports raw counts, millimetres and contact at 10 Hz. HOME and
+SWEEP stay silent unless STATUS is sent. Existing commands are unchanged.
+
+## Companion dashboard and simulator
+
+`companion/` is a browser dashboard for tuning and recording. It starts in
+Simulator mode, so it runs with no hardware. Live mode talks to the UNO over
+USB Serial at 115200 baud.
+
+```sh
+python3 -m pip install -r companion/requirements.txt
+python3 companion/app.py
+```
+
+Then open http://localhost:8000. The backend is a small Python server plus a
+Canvas page, which keeps the install light on macOS Apple Silicon, including
+Python 3.15. Dependencies are `pyserial` and `websockets`.
+
+Simulator mode uses the constants and control math from `config.h`, `pid.h`,
+`kinematics.h` and the sketch: 50 Hz ticks, derivative on measurement, the
+`py = -cy.update(...)` sign, and the 5° tilt and 0.2° step limits. Click the
+plate to move the setpoint. Center, Step test, Circle, Figure-8 and Square
+are one-click presets. Nudge ball and Drop ball apply disturbances. Step
+metrics are settling time, overshoot and steady-state error. Export CSV
+saves the current run.
+
+For Live hardware, upload the firmware, switch the toggle, pick the USB port
+(`/dev/cu.usb*` on macOS) and connect. The dashboard parses the telemetry
+stream and sends the existing Serial commands. Figure-8 and Square stream
+`SET` updates every 0.4 s so each line fits the 47-character buffer and the
+UNO can reply before the next one.
+
+```sh
+python3 -m unittest discover -s companion/tests -t companion
+```

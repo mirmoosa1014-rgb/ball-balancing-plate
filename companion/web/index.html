@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Ball Balancer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23ffb23e'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Ball Balancer</h1>
+  <div class="segmented" id="source" role="group" aria-label="Data source">
+    <button data-source="sim">Simulator</button>
+    <button data-source="live">Live hardware</button>
+  </div>
+  <div id="connection" hidden>
+    <select id="port" aria-label="Serial port"></select>
+    <button id="refresh">Rescan</button>
+    <button id="connect" class="primary">Connect</button>
+  </div>
+  <p id="note" role="status"></p>
+  <a class="button" id="export" href="export.csv" download>Export CSV</a>
+</header>
+
+<main>
+  <section class="panel" id="plate-panel">
+    <canvas id="plate" aria-label="Top view of the plate. Click to move the setpoint."></canvas>
+    <div id="readout">
+      <span class="ball">Ball <b id="ball-xy"></b></span>
+      <span class="target">Setpoint <b id="set-xy"></b></span>
+      <span><span id="tilt-label">Tilt</span> <b id="tilt"></b></span>
+    </div>
+  </section>
+
+  <section id="metrics">
+    <div class="panel metric"><h2 id="m1-label">Settling time</h2><p><b id="m1"></b><i id="m1-unit">s</i></p><small id="m1-note"></small></div>
+    <div class="panel metric"><h2 id="m2-label">Overshoot</h2><p><b id="m2"></b><i id="m2-unit">%</i></p><small id="m2-note"></small></div>
+    <div class="panel metric"><h2 id="m3-label">Steady-state error</h2><p><b id="m3"></b><i>mm</i></p><small id="m3-note"></small></div>
+  </section>
+
+  <section class="panel" id="controls">
+    <div class="row presets" id="presets" role="group" aria-label="Presets">
+      <button data-preset="center">Center</button>
+      <button data-preset="step">Step test</button>
+      <button data-preset="circle">Circle</button>
+      <button data-preset="figure8">Figure-8</button>
+      <button data-preset="square">Square</button>
+    </div>
+    <div class="row" id="disturb">
+      <button id="nudge" class="primary">Nudge ball</button>
+      <button id="drop">Drop ball</button>
+    </div>
+    <div id="gains"></div>
+    <div class="row modes" id="modes" role="group" aria-label="Controller mode">
+      <button data-mode="HOME">HOME</button>
+      <button data-mode="SWEEP">SWEEP</button>
+      <button data-mode="TOUCH">TOUCH</button>
+      <button data-mode="PID">PID</button>
+      <button data-mode="CIRCLE">CIRCLE</button>
+    </div>
+  </section>
+
+  <section class="panel" id="attitude-panel">
+    <canvas id="attitude" aria-label="Plate attitude and servo cranks, tilt drawn at three times scale"></canvas>
+    <div id="servos"></div>
+  </section>
+
+  <section class="panel plot"><h2>X(t) <span>mm</span></h2><canvas id="plot-x"></canvas></section>
+  <section class="panel plot"><h2>Y(t) <span>mm</span></h2><canvas id="plot-y"></canvas></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
