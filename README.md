@@ -1,5 +1,15 @@
 # RRS ball-balancing plate
 
+A plate on three servo-driven legs that finds a ball with a touchscreen and tilts to bring it to the center.
+
+> **Status: in progress.** The firmware and CAD are written, but the plate isn't balancing a ball yet. The starting PID gains are untested on hardware.
+
+<img src="docs/geometry.png" width="560" alt="Side view of one leg: a servo turns a 35 mm crank, which moves a 60 mm link attached under the touch panel">
+
+*One of the three legs, from the [CAD spec](cad/ball-balancing-plate-cad-spec.pdf). The full model is in [STEP format](cad/ball-balancing-plate-v2.step).*
+
+## How it works
+
 An UNO R3 reads a resistive panel and controls three revolute–revolute–spherical legs.
 The 50 Hz controller holds center height fixed and commands pitch and roll.
 The panel runs a separate settling state machine with contact checks before and
@@ -31,7 +41,7 @@ on the bench. Tilt is limited to 5° per axis with 0.2° steps per tick.
 Each crank change is limited to ±28° around trimmed home, then pulses are
 bounded to 1000–2000 µs. Trim changes take effect directly.
 
-Place STEP and spec PDF files in cad/ and mesh exports in cad/stl/.
+The STEP model and spec PDF are in `cad/`. Mesh exports go in `cad/stl/`.
 
 ## Build and run
 
@@ -51,25 +61,7 @@ arduino-cli upload -p "$PORT" --fqbn arduino:avr:uno firmware/ball_balancer
 arduino-cli monitor -p "$PORT" --config baudrate=115200
 ```
 
-### Native build on this Apple Silicon Mac
-
-The bundled AVR executables are Intel binaries. This build used Arduino CLI,
-AVR core 1.8.8, Servo 1.3.0 and Homebrew AVR GCC 14.4 with avr-binutils.
-The temporary core copy omits four unused parameter names in new.cpp.
-While the temporary directory exists, use these commands from the repository.
-Install native avrdude once if needed with `brew install avrdude`.
-
-```sh
-T=/private/tmp/rrsuno
-export ARDUINO_DIRECTORIES_DATA="$T/data" ARDUINO_DIRECTORIES_USER="$T/user"
-"$T/arduino-cli" compile --clean --warnings all --fqbn arduino:avr:uno \
-  --build-property compiler.path="$T/bin/" --output-dir "$T/out" firmware/ball_balancer
-"$T/arduino-cli" board list
-# Replace the example with your UNO port. Close any serial monitor before flashing.
-PORT=/dev/cu.usbmodemXXXX
-avrdude -p atmega328p -c arduino -P "$PORT" -b 115200 -D -U "flash:w:$T/out/ball_balancer.ino.hex:i"
-"$T/arduino-cli" monitor -p "$PORT" --config baudrate=115200
-```
+Notes from one Apple Silicon build are in [docs/apple-silicon-build.md](docs/apple-silicon-build.md).
 
 ## Serial commands
 
@@ -94,3 +86,7 @@ Modes and tuning changes reset controller history. Derivative acts on measured
 position with low-pass filtering. Integration stops when driving deeper into
 saturation and its contribution is limited to ±1°. Starting gains are untested
 on hardware. Record results in the wiring guide.
+
+## License
+
+[MIT licensed](LICENSE).
