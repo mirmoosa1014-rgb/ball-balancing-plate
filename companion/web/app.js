@@ -3,8 +3,13 @@
 const $ = (id) => document.getElementById(id);
 const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(`--${name}`).trim();
-const C = Object.fromEntries(["bg", "panel", "line", "text", "muted", "ball", "target", "bad"].map((n) => [n, color(n)]));
-const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const C = Object.fromEntries(
+  ["paper", "surface", "ink", "slate", "muted", "border", "navy", "protected", "warning", "warning-text", "risk"].map(
+    (n) => [n, color(n)],
+  ),
+);
+const SANS = '"Geist", "Inter", ui-sans-serif, system-ui, sans-serif';
+const MONO = '"Geist Mono", "JetBrains Mono", ui-monospace, monospace';
 
 const PLOT_SECONDS = 12;
 const TRAIL_SECONDS = 6;
@@ -129,104 +134,134 @@ function drawPlate(now, s, message) {
   const { scale, px, py } = plateView(w, h, rem);
   const hw = plate.width / 2, hh = plate.height / 2;
 
+  g.fillStyle = C.paper;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(15, 23, 42, 0.045)";
+  g.lineWidth = 1;
+  for (let x = 0; x <= w; x += 48) line(g, [[x + 0.5, 0], [x + 0.5, h]], "rgba(15, 23, 42, 0.045)", 1);
+  for (let y = 0; y <= h; y += 48) line(g, [[0, y + 0.5], [w, y + 0.5]], "rgba(15, 23, 42, 0.045)", 1);
+
   const outline = new Path2D();
-  outline.roundRect(px(-hw), py(hh), plate.width * scale, plate.height * scale, 0.5 * rem);
-  g.fillStyle = "#0c1219";
+  outline.rect(px(-hw), py(hh), plate.width * scale, plate.height * scale);
+  g.fillStyle = C.surface;
   g.fill(outline);
   g.save();
   g.clip(outline);
-  for (let x = -70; x <= 70; x += 10) line(g, [[px(x), py(hh)], [px(x), py(-hh)]], x ? "#1c2733" : "#3a4856", x ? 1 : 1.5);
-  for (let y = -40; y <= 40; y += 10) line(g, [[px(-hw), py(y)], [px(hw), py(y)]], y ? "#1c2733" : "#3a4856", y ? 1 : 1.5);
+  for (let x = -70; x <= 70; x += 10) {
+    line(g, [[px(x), py(hh)], [px(x), py(-hh)]], x ? "rgba(15, 23, 42, 0.06)" : "rgba(15, 23, 42, 0.18)", x ? 1 : 1.25);
+  }
+  for (let y = -40; y <= 40; y += 10) {
+    line(g, [[px(-hw), py(y)], [px(hw), py(y)]], y ? "rgba(15, 23, 42, 0.06)" : "rgba(15, 23, 42, 0.18)", y ? 1 : 1.25);
+  }
   g.restore();
-  g.strokeStyle = "#5d7085";
-  g.lineWidth = 2;
+  g.strokeStyle = C.ink;
+  g.lineWidth = 1.25;
   g.stroke(outline);
 
+  // Ruler ticks just outside the plate edge
+  g.strokeStyle = C.slate;
+  g.lineWidth = 1;
+  for (let x = -70; x <= 70; x += 10) {
+    const tick = x % 30 === 0 ? 0.42 * rem : 0.24 * rem;
+    line(g, [[px(x), py(-hh)], [px(x), py(-hh) + tick]], C.slate, 1);
+  }
+  for (let y = -40; y <= 40; y += 10) {
+    const tick = y % 30 === 0 ? 0.42 * rem : 0.24 * rem;
+    line(g, [[px(-hw) - tick, py(y)], [px(-hw), py(y)]], C.slate, 1);
+  }
+
   g.fillStyle = C.muted;
-  g.font = `${0.85 * rem}px ${FONT}`;
+  g.font = `${0.78 * rem}px ${MONO}`;
   g.textAlign = "center";
   g.textBaseline = "top";
-  for (const x of [-60, -30, 0, 30, 60]) g.fillText(x, px(x), py(-hh) + 0.35 * rem);
+  for (const x of [-60, -30, 0, 30, 60]) g.fillText(String(x), px(x), py(-hh) + 0.5 * rem);
   g.textAlign = "right";
   g.textBaseline = "middle";
-  for (const y of [-30, 0, 30]) g.fillText(y, px(-hw) - 0.4 * rem, py(y));
+  for (const y of [-30, 0, 30]) g.fillText(String(y), px(-hw) - 0.55 * rem, py(y));
   if (message) {
-    g.font = `600 ${1.4 * rem}px ${FONT}`;
+    g.font = `500 ${1.15 * rem}px ${SANS}`;
     g.textAlign = "center";
-    g.fillStyle = C.text;
-    g.fillText(message, px(0), py(24));
+    g.fillStyle = C.ink;
+    g.fillText(message, px(0), py(22));
   }
   if (!s) return;
 
-  // Trail: only through uninterrupted contact
+  // Tapered navy path, oldest samples thinnest
   const trail = rows.filter((q) => q[T] > now - TRAIL_SECONDS && q[T] < now);
   if (s[BALL]) trail.push(s);
   g.lineCap = "round";
+  g.lineJoin = "round";
   for (let i = 1; i < trail.length; i++) {
     const a = trail[i - 1], b = trail[i];
     if (!a[BALL] || !b[BALL] || Math.hypot(b[X] - a[X], b[Y] - a[Y]) > 20) continue;
     const age = 1 - (now - b[T]) / TRAIL_SECONDS;
-    g.globalAlpha = age * 0.7;
-    line(g, [[px(a[X]), py(a[Y])], [px(b[X]), py(b[Y])]], C.ball, (0.1 + 0.5 * age * age) * rem);
+    g.globalAlpha = 0.18 + 0.72 * age;
+    line(g, [[px(a[X]), py(a[Y])], [px(b[X]), py(b[Y])]], C.navy, (0.08 + 0.22 * age) * rem);
   }
   g.globalAlpha = 1;
   g.lineCap = "butt";
 
-  const controlled = state.mode === "PID" || state.mode === "CIRCLE";
-  g.globalAlpha = controlled ? 1 : 0.35;
-  const cx = px(s[SX]), cy = py(s[SY]), r = 8 * scale;
-  g.beginPath();
-  g.arc(cx, cy, r, 0, 2 * Math.PI);
-  g.strokeStyle = C.target;
-  g.lineWidth = 0.13 * rem;
-  g.stroke();
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    line(g, [[cx + dx * r * 0.7, cy + dy * r * 0.7], [cx + dx * r * 1.5, cy + dy * r * 1.5]], C.target, 0.13 * rem);
-  }
-  g.globalAlpha = 1;
-
   if (s[BALL]) {
     const bx = px(s[X]), by = py(s[Y]), br = 5 * scale;
-    const glow = g.createRadialGradient(bx, by, br * 0.5, bx, by, br * 2.8);
-    glow.addColorStop(0, "rgba(255,178,62,.45)");
-    glow.addColorStop(1, "rgba(255,178,62,0)");
-    g.fillStyle = glow;
-    g.fillRect(bx - br * 2.8, by - br * 2.8, br * 5.6, br * 5.6);
-    const body = g.createRadialGradient(bx - br * 0.35, by - br * 0.4, br * 0.1, bx, by, br);
-    body.addColorStop(0, "#fff6e2");
-    body.addColorStop(0.45, C.ball);
-    body.addColorStop(1, "#b36a08");
+    const body = g.createRadialGradient(bx - br * 0.38, by - br * 0.42, br * 0.08, bx, by, br);
+    body.addColorStop(0, "#f7f8fa");
+    body.addColorStop(0.28, "#d5dbe3");
+    body.addColorStop(0.62, "#8b95a3");
+    body.addColorStop(1, "#4b5563");
     g.fillStyle = body;
     g.beginPath();
     g.arc(bx, by, br, 0, 2 * Math.PI);
+    g.fill();
+    g.strokeStyle = "#334155";
+    g.lineWidth = 1;
+    g.stroke();
+    g.beginPath();
+    g.ellipse(bx - br * 0.32, by - br * 0.36, br * 0.22, br * 0.12, -0.6, 0, 2 * Math.PI);
+    g.fillStyle = "rgba(255,255,255,0.72)";
     g.fill();
 
     // Downhill arrow: positive pitch lowers +X, positive roll raises +Y
     const dx = s[PITCH] * 14, dy = -s[ROLL] * 14, length = Math.hypot(dx, dy);
     if (length > 2.5) {
       const ux = dx / length, uy = dy / length;
-      const x0 = bx + ux * br * 1.4, y0 = by - uy * br * 1.4;
-      const x1 = x0 + dx * scale * 0.6, y1 = y0 - dy * scale * 0.6, head = 0.6 * rem;
-      line(g, [[x0, y0], [x1, y1]], C.text, 0.16 * rem);
-      line(g, [[x1 - (ux - uy * 0.7) * head, y1 + (uy + ux * 0.7) * head], [x1, y1], [x1 - (ux + uy * 0.7) * head, y1 + (uy - ux * 0.7) * head]], C.text, 0.16 * rem);
+      const x0 = bx + ux * br * 1.45, y0 = by - uy * br * 1.45;
+      const x1 = x0 + dx * scale * 0.55, y1 = y0 - dy * scale * 0.55, head = 0.48 * rem;
+      line(g, [[x0, y0], [x1, y1]], C.navy, 1.25);
+      line(g, [[x1 - (ux - uy * 0.7) * head, y1 + (uy + ux * 0.7) * head], [x1, y1], [x1 - (ux + uy * 0.7) * head, y1 + (uy - ux * 0.7) * head]], C.navy, 1.25);
     }
   }
+
+  const controlled = state.mode === "PID" || state.mode === "CIRCLE";
+  g.globalAlpha = controlled ? 1 : 0.4;
+  const cx = px(s[SX]), cy = py(s[SY]), arm = 1.35 * rem, gap = 0.42 * rem;
+  line(g, [[cx - arm, cy], [cx - gap, cy]], C.protected, 1.25);
+  line(g, [[cx + gap, cy], [cx + arm, cy]], C.protected, 1.25);
+  line(g, [[cx, cy - arm], [cx, cy - gap]], C.protected, 1.25);
+  line(g, [[cx, cy + gap], [cx, cy + arm]], C.protected, 1.25);
+  g.beginPath();
+  g.arc(cx, cy, 0.22 * rem, 0, 2 * Math.PI);
+  g.strokeStyle = C.protected;
+  g.lineWidth = 1.25;
+  g.stroke();
+  g.globalAlpha = 1;
 }
 
 function drawPlot(id, now, value, target, limit) {
   const { g, w, h, rem } = surface(id);
-  const left = 2.6 * rem, right = w - 0.3 * rem, top = 0.5 * rem, bottom = h - 1.5 * rem;
+  const left = 2.7 * rem, right = w - 0.35 * rem, top = 0.45 * rem, bottom = h - 1.45 * rem;
   const x = (t) => right - ((now - t) / PLOT_SECONDS) * (right - left);
   const y = (v) => top + ((limit - v) / (2 * limit)) * (bottom - top);
-  g.font = `${0.85 * rem}px ${FONT}`;
+  g.font = `${0.78 * rem}px ${MONO}`;
   g.fillStyle = C.muted;
   g.textBaseline = "middle";
   g.textAlign = "right";
   const grid = limit > 60 ? [-60, -30, 0, 30, 60] : [-40, -20, 0, 20, 40];
   for (const v of grid) {
-    line(g, [[left, y(v)], [right, y(v)]], v ? "#1b242e" : "#3a4856", 1);
-    g.fillText(v, left - 0.5 * rem, y(v));
+    line(g, [[left, y(v)], [right, y(v)]], v ? "rgba(15, 23, 42, 0.06)" : "rgba(15, 23, 42, 0.18)", 1);
+    g.fillText(String(v), left - 0.45 * rem, y(v));
   }
+  line(g, [[left, top], [left, bottom]], C.border, 1);
+  line(g, [[left, bottom], [right, bottom]], C.border, 1);
   g.textAlign = "center";
   g.textBaseline = "bottom";
   for (let ago = 0; ago <= PLOT_SECONDS; ago += 3) {
@@ -244,14 +279,16 @@ function drawPlot(id, now, value, target, limit) {
     if (i && q[target] !== seen[i - 1][target]) steps.push([x(q[T]), y(seen[i - 1][target])]);
     steps.push([x(q[T]), y(q[target])]);
   });
-  line(g, steps, C.target, 0.12 * rem);
+  g.setLineDash([4, 3]);
+  line(g, steps, C.protected, 1.25);
+  g.setLineDash([]);
   g.lineJoin = "round";
   let run = [];
   for (const q of seen) {
     if (q[BALL]) run.push([x(q[T]), y(q[value])]);
-    else if (run.length) { line(g, run, C.ball, 0.17 * rem); run = []; }
+    else if (run.length) { line(g, run, C.navy, 1.6); run = []; }
   }
-  line(g, run, C.ball, 0.17 * rem);
+  line(g, run, C.navy, 1.6);
   g.restore();
 }
 
@@ -270,10 +307,10 @@ function drawAttitude(s) {
 
   const base = [];
   for (let a = 0; a <= 360; a += 10) base.push(project([62 * Math.cos(a * rad), 62 * Math.sin(a * rad), 0]));
-  line(g, base, "#4a5a6b", 0.12 * rem);
+  line(g, base, "#94a3b8", 1.15);
 
   g.lineCap = "round";
-  g.font = `600 ${0.9 * rem}px ${FONT}`;
+  g.font = `500 ${0.82 * rem}px ${MONO}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   plate.azimuth.forEach((azimuth, i) => {
@@ -283,9 +320,9 @@ function drawAttitude(s) {
     const pivot = [plate.radius * u, plate.radius * v, 0];
     const tip = [reach * u, reach * v, plate.crank * Math.sin(crank)];
     const joint = onPlate(plate.radius * u, plate.radius * v);
-    line(g, [project(tip), project(joint)], C.muted, 0.2 * rem);
-    line(g, [project(pivot), project(tip)], C.target, 0.34 * rem);
-    g.fillStyle = C.text;
+    line(g, [project(tip), project(joint)], "#94a3b8", 1.35);
+    line(g, [project(pivot), project(tip)], C.navy, 2);
+    g.fillStyle = C.ink;
     const [tx, ty] = project([(reach + 13) * u, (reach + 13) * v, tip[2]]);
     g.fillText(`S${i + 1}`, tx, ty);
   });
@@ -295,23 +332,26 @@ function drawAttitude(s) {
   g.beginPath();
   corners.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
-  g.fillStyle = "rgba(42,56,71,.88)";
+  g.fillStyle = "#f8fafc";
   g.fill();
-  g.strokeStyle = C.text;
-  g.lineWidth = 0.13 * rem;
+  g.strokeStyle = C.ink;
+  g.lineWidth = 1.25;
   g.stroke();
   if (s?.[BALL]) {
     const [bx, by] = project(onPlate(s[X], s[Y]));
-    g.fillStyle = C.ball;
+    const br = 5.2 * scale;
+    const body = g.createRadialGradient(bx - br * 0.3, by - 5 * scale - br * 0.35, br * 0.1, bx, by - 5 * scale, br);
+    body.addColorStop(0, "#f7f8fa");
+    body.addColorStop(0.55, "#8b95a3");
+    body.addColorStop(1, "#4b5563");
+    g.fillStyle = body;
     g.beginPath();
-    g.arc(bx, by - 5 * scale, 5.5 * scale, 0, 2 * Math.PI);
+    g.arc(bx, by - 5 * scale, br, 0, 2 * Math.PI);
     g.fill();
+    g.strokeStyle = "#334155";
+    g.lineWidth = 1;
+    g.stroke();
   }
-  g.fillStyle = C.muted;
-  g.font = `${0.85 * rem}px ${FONT}`;
-  g.textAlign = "left";
-  g.textBaseline = "top";
-  g.fillText(`Tilt drawn ${TILT_SCALE}x`, 0, 0);
 }
 
 /** Why there is no current ball position to show, or null when there is one. */
@@ -424,7 +464,6 @@ function showPorts() {
 function showGain(gain, value) {
   if (gain.busyUntil > performance.now()) return;
   gain.range.value = value;
-  gain.range.style.setProperty("--fill", `${Math.min(100, (100 * value) / gain.max)}%`);
   if (document.activeElement !== gain.number) gain.number.value = value.toFixed(gain.digits);
 }
 
@@ -443,7 +482,6 @@ for (const gain of GAINS) {
     const value = +gain.range.value;
     gain.busyUntil = performance.now() + 600;
     gain.number.value = value.toFixed(gain.digits);
-    gain.range.style.setProperty("--fill", `${(100 * value) / gain.max}%`);
     clearTimeout(timer);
     timer = setTimeout(() => send("gain", { key: gain.key, value }), 150);
   });

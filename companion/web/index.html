@@ -3,14 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>Ball Balancer</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23ffb23e'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%231e3a5f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Ball Balancer</h1>
+  <div class="brand">
+    <h1>Ball Balancer</h1>
+    <p>RRS plate</p>
+  </div>
   <div class="segmented" id="source" role="group" aria-label="Data source">
     <button data-source="sim">Simulator</button>
     <button data-source="live">Live hardware</button>
@@ -25,7 +31,11 @@
 </header>
 
 <main>
-  <section class="panel" id="plate-panel">
+  <section class="panel stage" id="plate-panel">
+    <div class="panel-head">
+      <h2>Plate</h2>
+      <span>152 × 91 mm</span>
+    </div>
     <canvas id="plate" aria-label="Top view of the plate. Click to move the setpoint."></canvas>
     <div id="readout">
       <span class="ball">Ball <b id="ball-xy"></b></span>
@@ -49,7 +59,7 @@
       <button data-preset="square">Square</button>
     </div>
     <div class="row" id="disturb">
-      <button id="nudge" class="primary">Nudge ball</button>
+      <button id="nudge" class="warn">Nudge ball</button>
       <button id="drop">Drop ball</button>
     </div>
     <div id="gains"></div>
@@ -63,7 +73,13 @@
   </section>
 
   <section class="panel" id="attitude-panel">
-    <canvas id="attitude" aria-label="Plate attitude and servo cranks, tilt drawn at three times scale"></canvas>
+    <div class="attitude-stage">
+      <div class="panel-head">
+        <h2>Attitude</h2>
+        <span>Tilt drawn 3×</span>
+      </div>
+      <canvas id="attitude" aria-label="Plate attitude and servo cranks, tilt drawn at three times scale"></canvas>
+    </div>
     <div id="servos"></div>
   </section>
 
